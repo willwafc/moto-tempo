@@ -1,6 +1,6 @@
 # Dá pra ir de moto?
 
-App web (PWA) que dá uma nota de 0 a 100 para andar de moto na sua janela de saída e volta.
+App web (PWA) que dá uma nota de 0 a 100 para andar de moto num lugar ou num trajeto (ida e volta), avaliando cada trecho no horário em que você passa por ele.
 
 Fontes públicas e gratuitas, consultadas direto do navegador:
 - Open-Meteo: 10 modelos (ECMWF IFS e AIFS, GFS, ICON, GEM, JMA, Météo-France, UKMO, CMA, BOM) e conjuntos ECMWF/GFS/ICON/GEM
@@ -9,5 +9,7 @@ Fontes públicas e gratuitas, consultadas direto do navegador:
 - INMET: avisos meteorológicos por município
 - RainViewer: radar das últimas 2 h
 - NASA GIBS: satélite GOES-East infravermelho
+- OSRM e Nominatim (OpenStreetMap): rota e busca de endereços
+- Avisos INMET cruzados com o polígono de cada aviso
 
 Sem servidor, sem chave de API. Publicado com GitHub Pages.
