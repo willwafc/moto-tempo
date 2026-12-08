@@ -454,7 +454,7 @@ function render(){
   const R={};evals.forEach(x=>x.why.forEach(([k])=>{if(k==="Noite"||k.startsWith("Aviso INMET"))return;(R[k]=R[k]||[]).push(x)}));
   const desc=list=>{if(!route_){const u=[...new Set(list.map(x=>hhmm(x.key)))];return u.length>4?u[0]+" a "+u.at(-1):u.join(", ")}
     const part=(L,nm)=>{if(!L.length)return"";const ks=L.map(x=>S.pts[x.pi].km),ts=L.map(x=>x.at).sort((a,b)=>a-b),rd=[...new Set(L.map(x=>S.pts[x.pi].road).filter(Boolean))];
-      const kmT=L.length===1?`${where(S.pts[L[0].pi])}, km ${Math.round(ks[0])}`:`km ${Math.round(Math.min(...ks))} a ${Math.round(Math.max(...ks))}${rd.length?" ("+rd.slice(0,2).join(", ")+")":""}`;
+      const p0=S.pts[L[0].pi],kmT=L.length===1?(p0.label?`${p0.label}, km ${Math.round(ks[0])}`:`km ${Math.round(ks[0])}${p0.road?" ("+p0.road+")":""}`):`km ${Math.round(Math.min(...ks))} a ${Math.round(Math.max(...ks))}${rd.length?" ("+rd.slice(0,2).join(", ")+")":""}`;
       return`${nm}: ${kmT}, ${ts.length>1?"entre "+clock(ts[0])+" e "+clock(ts.at(-1)):"às "+clock(ts[0])}`};
     const ia=list.filter(x=>ida.includes(x)),vo=list.filter(x=>volta.includes(x));return[part(ia,"ida"),part(vo,"volta")].filter(Boolean).join("; ")};
   let li=Object.keys(R).map(k=>`<li><b>${esc(k)}</b> — ${esc(desc(R[k]))}</li>`);
