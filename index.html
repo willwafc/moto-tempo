@@ -171,7 +171,7 @@ footer a{color:inherit}
   <p><b>Perfil.</b> "Cauteloso" pesa a chuva 1,3 vez; "Tenho roupa de chuva", 0,6 vez. A nota da janela é a da pior hora.</p>
   </div>
 </section>
-<footer>Dados: <a href="https://open-meteo.com">Open-Meteo</a> (modelos de ECMWF, NOAA, DWD, ECCC, JMA, Météo-France, UK Met Office, CMA e BOM) · <a href="https://www.rainviewer.com">Weather data by RainViewer</a> · Satélite GOES-East via <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a> · <a href="https://alertas2.inmet.gov.br">Avisos INMET</a> · CPTEC/INPE via <a href="https://brasilapi.com.br">BrasilAPI</a> · METAR via <a href="https://mesonet.agron.iastate.edu">Iowa Environmental Mesonet</a> · Mapa © OpenStreetMap, CARTO. A nota é uma ajuda; olhe o céu antes de sair.</footer>
+<footer>Dados: <a href="https://open-meteo.com">Open-Meteo</a> (modelos de ECMWF, NOAA, DWD, ECCC, JMA, Météo-France, UK Met Office, CMA e BOM) · <a href="https://www.rainviewer.com">Weather data by RainViewer</a> · Satélite GOES-East via <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a> · <a href="https://alertas2.inmet.gov.br">Avisos INMET</a> · CPTEC/INPE via <a href="https://brasilapi.com.br">BrasilAPI</a> · METAR via <a href="https://mesonet.agron.iastate.edu">Iowa Environmental Mesonet</a> · Mapa © OpenStreetMap. A nota é uma ajuda; olhe o céu antes de sair.</footer>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -325,7 +325,7 @@ let map,radarLayers=[],satLayer,frameIdx=0,timer=null,showRadar=true,showSat=tru
 function initMap(){
   if(map||!window.L)return;
   map=L.map("map",{zoomControl:true}).setView([-22.86,-47.22],8);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{attribution:"© OpenStreetMap © CARTO",maxZoom:12}).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap",maxZoom:12}).addTo(map);
   map.createPane("sat");map.getPane("sat").style.zIndex=350;map.getPane("sat").style.opacity=.55;
 }
 function satTime(back=60){const d=new Date(Date.now()-back*60000);d.setUTCMinutes(Math.floor(d.getUTCMinutes()/10)*10,0,0);return d.toISOString().slice(0,16)+":00Z"}
