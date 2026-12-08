@@ -555,9 +555,9 @@ function showFrame(){radarLayers.forEach((l,i)=>l.setOpacity(showRadar&&i===fram
 function play(on){clearInterval(timer);timer=null;if(on&&radarLayers.length&&!matchMedia("(prefers-reduced-motion:reduce)").matches)timer=setInterval(()=>{frameIdx=(frameIdx+1)%radarLayers.length;showFrame()},700);$("bPlay").textContent=timer?"Pausar":"Animar"}
 
 /* ---------- carga ---------- */
-let busy=false;
+let busy=false,again=false;
 async function load(){
-  if(busy)return;busy=true;
+  if(busy){again=true;return}busy=true;again=false;
   try{
     if(mode==="route"&&!route){$("score").textContent="–";$("vtxt").textContent="Informe o trajeto";$("wtxt").textContent="Preencha origem e destino e toque em Calcular trajeto.";$("big").style.background="var(--mut)";$("legs").innerHTML="";return}
     const pts=points(),name=mode==="route"?`${route.stops[0].name} → ${route.stops.at(-1).name}`:pts[0].label;
@@ -572,7 +572,7 @@ async function load(){
     const cons=pts.map((_,pi)=>consensus(models,ens,pi)),idx=cons.map(cs=>Object.fromEntries(cs.map((c,k)=>[c.t,k])));
     S={pts,models,cons,idx,cptec,cptecName:cName,alerts,rainNow:pts.map((_,i)=>now[i]||metar[i])};
     render();
-  }finally{busy=false}
+  }finally{busy=false;if(again){again=false;load()}}
 }
 
 /* ---------- eventos ---------- */
