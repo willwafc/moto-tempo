@@ -9,7 +9,7 @@ Fontes públicas e gratuitas, consultadas direto do navegador:
 - INMET: avisos meteorológicos por município
 - RainViewer: radar das últimas 2 h
 - NASA GIBS: satélite GOES-East infravermelho
-- OSRM e Nominatim (OpenStreetMap): rota e busca de endereços
+- OSRM (OpenStreetMap): rota entre municípios de SP (645 cidades do IBGE embutidas)
 - Avisos INMET cruzados com o polígono de cada aviso
 
 Sem servidor, sem chave de API. Publicado com GitHub Pages.
