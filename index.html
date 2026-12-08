@@ -115,7 +115,7 @@ h2{font-size:22px;margin:28px 0 8px;line-height:1.15}
 .obs p{margin:4px 0}
 </style>
 <section class="obs" style="margin-top:28px">
-  <div class="card"><h3>Agora, no aeroporto mais próximo</h3><div id="metar">–</div></div>
+  <div class="card"><h3>Agora, no aeroporto mais próximo (METAR)</h3><div id="metar">–</div></div>
   <div class="card"><h3>Previsão oficial CPTEC/INPE</h3><div id="cptec">–</div></div>
 </section>
 
@@ -167,11 +167,11 @@ footer a{color:inherit}
   <p><b>Trovoada.</b> Se 30% dos modelos ou mais preveem trovoada, ou se a CAPE passa de 1.500 J/kg com chance de chuva acima de 40%, a hora perde 60 pontos. Com metade dos modelos prevendo trovoada, a nota fica em no máximo 10.</p>
   <p><b>Rajadas.</b> De 35 a 50 km/h tiram 15; de 50 a 65 tiram 35; acima de 65 tiram 60. Se algum modelo isolado passa de 65 km/h, tira mais 10.</p>
   <p><b>Pista molhada, temperatura e visibilidade.</b> Choveu mais de 1 mm nas 3 h anteriores: menos 15. Sensação abaixo de 10 °C ou acima de 35 °C: menos 15. Neblina abaixo de 1 km: menos 35; abaixo de 3 km: menos 15. Noite: menos 5.</p>
-  <p><b>Agora e avisos.</b> Se está chovendo agora (modelo de curtíssimo prazo ou aeroporto), as próximas 2 h perdem 30. Aviso do INMET para o município limita a nota da janela: amarelo a 60, laranja a 35, vermelho a 10.</p>
+  <p><b>Agora e avisos.</b> Se está chovendo agora (modelo de curtíssimo prazo ou METAR do aeroporto), as próximas 2 h perdem 30. Aviso do INMET para o município limita a nota da janela: amarelo a 60, laranja a 35, vermelho a 10.</p>
   <p><b>Perfil.</b> "Cauteloso" pesa a chuva 1,3 vez; "Tenho roupa de chuva", 0,6 vez. A nota da janela é a da pior hora.</p>
   </div>
 </section>
-<footer>Dados: <a href="https://open-meteo.com">Open-Meteo</a> (modelos de ECMWF, NOAA, DWD, ECCC, JMA, Météo-France, UK Met Office, CMA e BOM) · <a href="https://www.rainviewer.com">Weather data by RainViewer</a> · Satélite GOES-East via <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a> · <a href="https://alertas2.inmet.gov.br">Avisos INMET</a> · CPTEC/INPE via <a href="https://brasilapi.com.br">BrasilAPI</a> · Mapa © OpenStreetMap, CARTO. A nota é uma ajuda; olhe o céu antes de sair.</footer>
+<footer>Dados: <a href="https://open-meteo.com">Open-Meteo</a> (modelos de ECMWF, NOAA, DWD, ECCC, JMA, Météo-France, UK Met Office, CMA e BOM) · <a href="https://www.rainviewer.com">Weather data by RainViewer</a> · Satélite GOES-East via <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a> · <a href="https://alertas2.inmet.gov.br">Avisos INMET</a> · CPTEC/INPE via <a href="https://brasilapi.com.br">BrasilAPI</a> · METAR via <a href="https://mesonet.agron.iastate.edu">Iowa Environmental Mesonet</a> · Mapa © OpenStreetMap, CARTO. A nota é uma ajuda; olhe o céu antes de sair.</footer>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -225,11 +225,14 @@ async function loadNow(lat,lon){
 }
 async function loadMetar(icao){
   const ap=AIRPORTS.find(a=>a[0]===icao)||[icao,icao];
-  try{const j=await getJSON("https://brasilapi.com.br/api/cptec/v1/clima/aeroporto/"+icao);
-    const desc=j.condicao_Desc||j.condicao_desc||j.condicao||"";
-    $("metar").innerHTML=`<p><b style="font-size:26px">${esc(j.temp)} °C</b> · ${esc(desc)}</p><p>Vento ${esc(j.vento)} km/h · visibilidade ${esc(j.visibilidade)} m · umidade ${esc(j.umidade)}%</p><p style="color:var(--mut);font-size:13px">${esc(ap[1])} (${esc(icao)}) · ${esc(String(j.atualizado_em||"").replace("T"," ").slice(0,16))}</p>`;
-    setSrc("metar","Observação de aeroporto (CPTEC)","ok",`${ap[1]}: ${desc}`);return/chuv|garoa|trovo|tempest|pancada/i.test(desc)}
-  catch(e){$("metar").textContent="Sem observação disponível agora.";setSrc("metar","Observação de aeroporto (CPTEC)","err",e.message);return false}
+  try{const j=await getJSON(`https://mesonet.agron.iastate.edu/json/current.py?station=${icao}&network=BR__ASOS`);const o=j.last_ob;if(!o||!o.raw)throw new Error("sem METAR recente");
+    const C=f=>f==null?"–":Math.round((f-32)*5/9),raw=String(o.raw),wx=(raw.match(/\s(-|\+|VC)?(TS|SH)?(RA|DZ|GR|GS|TSRA|SHRA)\b/g)||[]).join(" ").trim()||(raw.match(/\sVCTS|\sTS\b/)||[""])[0].trim();
+    const rain=/RA|DZ|TS|GR/.test(wx),desc=wx?`Tempo presente: ${wx}${/TS/.test(wx)?" (trovoada)":""}${/RA/.test(wx)?" (chuva)":""}${/DZ/.test(wx)?" (garoa)":""}`:"Sem chuva no momento";
+    const vis=o["visibility[mile]"]!=null?(o["visibility[mile]"]*1.609>=9.9?"10 km ou mais":(o["visibility[mile]"]*1.609).toFixed(1).replace(".",",")+" km"):"–";
+    const wind=o["windspeed[kt]"]!=null?Math.round(o["windspeed[kt]"]*1.852)+" km/h":"–",gust=(raw.match(/G(\d\d)KT/)||[])[1];
+    $("metar").innerHTML=`<p><b style="font-size:26px">${esc(C(o["airtemp[F]"]))} °C</b> · ${esc(desc)}</p><p>Vento ${esc(wind)}${gust?" · rajada "+Math.round(gust*1.852)+" km/h":""} · visibilidade ${esc(vis)}</p><p style="font-size:13px;color:var(--mut);overflow-wrap:anywhere">${esc(ap[1])} (${esc(icao)}) · ${esc(o.local_valid)} · <code>${esc(raw)}</code></p>`;
+    setSrc("metar","METAR do aeroporto (IEM)","ok",`${ap[1]}: ${desc}`);return rain}
+  catch(e){$("metar").textContent="Sem observação disponível agora.";setSrc("metar","METAR do aeroporto (IEM)","err",e.message);return false}
 }
 async function loadCptec(name){
   if(!name){$("cptec").textContent="Disponível só para as cidades da lista.";setSrc("cptec","Previsão CPTEC/INPE","wait","Só para cidades da lista");return{}}
@@ -310,8 +313,8 @@ function render(){
   $("why").innerHTML=li.length?li.join(""):"<li>Nada relevante na janela: sem chuva, vento tranquilo, boa visibilidade.</li>";
   const sum=a=>a.reduce((x,y)=>x+y,0);
   $("kv").innerHTML=[[fx(sum(win.map(x=>x.p)))+" mm","chuva total (mediana)"],[Math.round(Math.max(...win.map(x=>x.prob))*100)+"%","maior chance de chuva"],[Math.round(Math.max(...win.map(x=>x.g)))+" km/h","rajada máxima"],[Math.round(Math.min(...win.map(x=>x.at??99)))+"–"+Math.round(Math.max(...win.map(x=>x.at??-99)))+" °C","sensação térmica"]].map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
-  $("models").tBodies[0].innerHTML=S.models.map((m,mi)=>{const P=win.map(x=>x.P[mi]??0),G=win.map(x=>x.G[mi]??0),C=win.map(x=>x.C[mi]);const wi=P.indexOf(Math.max(...P));
-    return`<tr><td>${esc(m.name)}</td><td>${fx(sum(P))} mm</td><td>${Math.max(...P)>=0.1?hhmm(win[wi].t)+" · "+fx(Math.max(...P))+" mm":"seco"}</td><td>${Math.round(Math.max(...G))} km/h</td><td>${C.some(c=>c>=95)?"sim":C.every(c=>c==null)?"–":"não"}</td></tr>`}).join("");
+  $("models").tBodies[0].innerHTML=S.models.map((m,mi)=>{const P=win.map(x=>x.P[mi]??0),Gr=win.map(x=>x.G[mi]).filter(v=>v!=null),C=win.map(x=>x.C[mi]);const wi=P.indexOf(Math.max(...P));
+    return`<tr><td>${esc(m.name)}</td><td>${fx(sum(P))} mm</td><td>${Math.max(...P)>=0.1?hhmm(win[wi].t)+" · "+fx(Math.max(...P))+" mm":"seco"}</td><td>${Gr.length?Math.round(Math.max(...Gr))+" km/h":"–"}</td><td>${C.some(c=>c>=95)?"sim":C.every(c=>c==null)?"–":"não"}</td></tr>`}).join("");
 }
 function showTip(k){
   const c=cons[k],r=scoreHour(c,k,+$("prof").value,false),[txt]=level(r.s);
@@ -325,13 +328,14 @@ function initMap(){
   L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{attribution:"© OpenStreetMap © CARTO",maxZoom:12}).addTo(map);
   map.createPane("sat");map.getPane("sat").style.zIndex=350;map.getPane("sat").style.opacity=.55;
 }
-function satTime(){const d=new Date(Date.now()-50*60000);d.setUTCMinutes(Math.floor(d.getUTCMinutes()/10)*10,0,0);return d.toISOString().slice(0,16)+":00Z"}
+function satTime(back=60){const d=new Date(Date.now()-back*60000);d.setUTCMinutes(Math.floor(d.getUTCMinutes()/10)*10,0,0);return d.toISOString().slice(0,16)+":00Z"}
 async function loadMap(lat,lon){
   initMap();if(!map){setSrc("map","Mapa","err","Leaflet não carregou");return}
   map.setView([lat,lon],8);if(marker)marker.remove();marker=L.circleMarker([lat,lon],{radius:7,color:"#00593a",weight:3,fillColor:"#fff",fillOpacity:1}).addTo(map);
   if(satLayer)satLayer.remove();const st=satTime();
-  satLayer=L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/${st}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`,{pane:"sat",maxNativeZoom:7,maxZoom:12,attribution:"NASA GIBS / NOAA GOES-East"});
-  let satErr=0;satLayer.on("tileerror",()=>{if(++satErr===4)setSrc("sat","Satélite GOES-East (NASA GIBS)","err","Imagens não carregaram")});
+  const satUrl=t=>`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/${t}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`;
+  satLayer=L.tileLayer(satUrl(st),{pane:"sat",maxNativeZoom:6,maxZoom:12,attribution:"NASA GIBS / NOAA GOES-East"});
+  let satErr=0;satLayer.on("tileerror",()=>{satErr++;if(satErr===3){const t2=satTime(100);satLayer.setUrl(satUrl(t2));setSrc("sat","Satélite GOES-East (NASA GIBS)","ok",`Infravermelho banda 13, imagem de ${new Date(t2).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`)}else if(satErr===12)setSrc("sat","Satélite GOES-East (NASA GIBS)","err","Imagens não carregaram")});
   if(showSat)satLayer.addTo(map);
   setSrc("sat","Satélite GOES-East (NASA GIBS)","ok",`Infravermelho banda 13, imagem de ${new Date(st).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`);
   radarLayers.forEach(l=>l.remove());radarLayers=[];
@@ -348,7 +352,7 @@ async function load(){
   const[name,lat,lon,ibge,icao]=place();
   $("sub").textContent=`${name} · ${MODELS.length} modelos, conjuntos, radar, satélite, CPTEC e INMET`;
   $("vtxt").textContent="Consultando fontes…";$("score").textContent="…";$("big").style.background="var(--mut)";
-  src={};["models","ens","now","metar","cptec","inmet","radar","sat"].forEach(k=>setSrc(k,{models:"Modelos numéricos",ens:"Conjuntos probabilísticos",now:"Condição atual",metar:"Observação de aeroporto",cptec:"Previsão CPTEC/INPE",inmet:"Avisos INMET",radar:"Radar",sat:"Satélite"}[k],"wait","consultando…"));
+  src={};["models","ens","now","metar","cptec","inmet","radar","sat"].forEach(k=>setSrc(k,{models:"Modelos numéricos",ens:"Conjuntos probabilísticos",now:"Condição atual",metar:"METAR do aeroporto",cptec:"Previsão CPTEC/INPE",inmet:"Avisos INMET",radar:"Radar",sat:"Satélite"}[k],"wait","consultando…"));
   loadMap(lat,lon);
   const[models,ens,now,metarRain,cptec,alerts]=await Promise.all([loadModels(lat,lon),loadEns(lat,lon),loadNow(lat,lon),loadMetar(icao),loadCptec(name==="Minha localização"?null:name),loadAlerts(ibge,name)]);
   S={models,cptec,alerts,rainNow:(now&&now.precipitation>0.1)||metarRain};
