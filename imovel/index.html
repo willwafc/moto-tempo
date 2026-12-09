@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missão Imóvel em Dia</title>
+<meta name="claude:search" content="Jogo de diagnóstico gratuito para regularizar imóveis. A pessoa escolhe o problema em linguagem simples, responde perguntas ganhando XP e recebe uma missão: uma trilha de checkpoints por órgão (prefeitura, cartório, registro de imóveis) e uma lista de documentos para marcar, com níveis, medalhas e barra de progresso. Visual calmo em azul-petróleo com destaques pêssego e verde-água, botões em pílula, como um painel de conquistas ou trilha de fases.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: técnico e confiante, mas leve — burocracia vira jogo de fases
+   IDEA: um mapa de fases de videogame; cada etapa do processo é um checkpoint a conquistar
+   PICTURE: o HUD (nível, XP, medalhas) e o tabuleiro de perguntas no topo; depois a trilha de missão
+   COLOUR and TYPE: azul-petróleo calmo, branco esverdeado, pêssego para ação/XP, verde-água para seleção; nada de vermelho de alarme; Source Sans 3
+   LAYOUT: faixa preta com HUD + pergunta; missão em branco; documentos e medalhas em grade; faixa cinza de conquistas */
+:root{color-scheme:light dark;--ink:#17363F;--amber:#F4B183;--blue:#2A9D8F;--bg:light-dark(#F7FAF9,#17363F);--tx:light-dark(#17363F,#F4F8F7);--mute:light-dark(#5B7177,#B7CCCF);--line:light-dark(#DCE7E6,#2B5059);--card:light-dark(#FFFFFF,#1F434C);--gray:light-dark(#E6F0EE,#1B3C44);
+--pref:#3FA68B;--notas:#5B8FC7;--ri:#9A88C9;--just:#C98262;--fisco:#C99A22;--prof:#8A9BA8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0;font-weight:700}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.wrap{max-width:1080px;margin:0 auto}
+button{font:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.pill{border-radius:50px;font-weight:600;font-size:17px;padding:11px 22px;min-height:44px;border:2px solid var(--amber);background:transparent;color:inherit;letter-spacing:.04em}
+.pill.fill{background:var(--amber);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--ink);color:#F4F8F7}
+.hud{display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap;margin-bottom:28px}
+.lvl{display:flex;align-items:center;gap:12px}
+.ring{width:56px;height:56px;flex:none}
+.lvl b{display:block;font-size:20px;line-height:1.1}.lvl small{color:#B7CCCF;font-size:14px}
+.xpbar{flex:1 1 220px;height:12px;background:#2B5059;border-radius:6px;overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),#F9D3B4);transition:width .5s}
+.xp{font-weight:700;color:var(--amber);white-space:nowrap;font-size:18px}
+.medals{display:flex;gap:6px}
+.medals span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#22474F;border:2px solid #3E6872}
+.medals span.on{background:var(--amber);border-color:var(--amber)}
+.top h1{font-size:clamp(32px,4.8vw,50px);max-width:19ch}
+.lead{color:#D6E4E5;font-weight:300;font-size:clamp(18px,2vw,21px);max-width:58ch;margin:10px 0 26px}
+.board{background:#1F434C;border:1px solid #2B5059;border-radius:20px;padding:clamp(18px,3vw,30px)}
+.phase{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.phase span{font-size:14px;color:#B7CCCF}
+.dots{display:flex;gap:6px}.dots i{width:28px;height:8px;border-radius:4px;background:#33606A}.dots i.on{background:var(--blue)}.dots i.now{background:var(--amber)}
+.q{font-size:clamp(22px,2.8vw,28px);font-weight:700;margin:0 0 6px}
+.hint{color:#B7CCCF;margin:0 0 18px;font-size:16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.opt{text-align:left;border:2px solid #3A626B;background:#1A3B43;color:#F4F8F7;border-radius:16px;padding:14px 16px;min-height:60px;transition:border-color .15s,transform .15s,background .15s;position:relative}
+.opt:hover{border-color:var(--blue);transform:translateY(-2px);background:#22505A}
+.opt b{display:block;font-weight:600;font-size:17px}.opt span{display:block;color:#B7CCCF;font-size:15px;margin-top:2px}
+.opt em{position:absolute;top:10px;right:12px;font-style:normal;font-size:13px;font-weight:700;color:var(--amber)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.link{background:none;border:0;color:#F4F8F7;font-weight:600;padding:10px 2px;min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--amber)}
+.note{font-size:14px;color:#9DB5B9;margin-top:16px}
+</style>
+<header class="band top">
+ <div class="wrap">
+  <div class="hud" aria-label="Seu progresso">
+   <div class="lvl"><svg class="ring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="none" stroke="#2B5059" stroke-width="6"/><circle id="ringArc" cx="28" cy="28" r="23" fill="none" stroke="#F4B183" stroke-width="6" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="144.5" transform="rotate(-90 28 28)"/><text id="lvlN" x="28" y="34" text-anchor="middle" font-size="18" font-weight="800" fill="#F4F8F7" font-family="Source Sans 3,sans-serif">1</text></svg>
+    <div><b id="lvlName">Curioso</b><small id="lvlNext">0 / 100 XP para o próximo nível</small></div></div>
+   <div class="xpbar" aria-hidden="true"><i id="xpFill"></i></div>
+   <div class="xp" id="xpTxt">0 XP</div>
+   <div class="medals" id="hudMedals" aria-label="Medalhas"></div>
+  </div>
+  <h1>Missão Imóvel em Dia</h1>
+  <p class="lead">Respire: quase todo problema de imóvel tem solução, e você não precisa resolver tudo hoje. Transforme a burocracia em fases. Conte o que está acontecendo, ganhe XP a cada resposta e receba a sua trilha: cada etapa concluída é um checkpoint conquistado.</p>
+  <div class="board" id="wiz" aria-live="polite"></div>
+  <p class="note">Orientação geral com base nas regras do estado de São Paulo. Cada prefeitura e cartório tem exigências próprias; confirme com um profissional antes de pagar qualquer taxa.</p>
+ </div>
+</header>
+
+<style>
+#res{display:none}
+.mhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 30px;align-items:end;margin-bottom:26px}
+@media(max-width:700px){.mhead{grid-template-columns:1fr}}
+.kick{font-size:14px;font-weight:600;color:var(--blue);margin-bottom:6px}
+.mhead h2{font-size:clamp(28px,3.8vw,40px)}
+.mhead p{color:var(--mute);font-weight:300;font-size:19px;max-width:62ch;margin:10px 0 0}
+.stats{display:flex;gap:26px}
+.stat b{display:block;font-size:44px;font-weight:300;color:var(--blue);line-height:1;white-space:nowrap}
+.stat span{font-size:14px;color:var(--mute)}
+.diff{letter-spacing:2px;color:var(--amber);font-size:26px;line-height:1.2}
+.track{height:14px;border-radius:7px;background:var(--gray);overflow:hidden;margin:4px 0 26px}
+.track i{display:block;height:100%;width:0;background:var(--blue);transition:width .5s}
+.quest{list-style:none;margin:0;padding:0}
+.cp{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:start;position:relative;padding-bottom:20px}
+.cp::before{content:"";position:absolute;left:23px;top:44px;bottom:-2px;width:6px;border-radius:3px;background:var(--line)}
+.cp.done::before{background:var(--c)}
+.cp:last-child::before{display:none}
+.node{width:52px;height:52px;border-radius:50%;border:4px solid var(--c);background:var(--bg);display:grid;place-items:center;font-weight:800;font-size:18px;color:var(--tx);position:relative;z-index:1;transition:background .2s,transform .2s}
+.cp.done .node{background:var(--c);color:#fff;transform:scale(1.05)}
+.cp.boss .node{border-style:double;border-width:6px}
+.org{font-size:14px;font-weight:600;color:var(--c)}
+.cp h3{font-size:20px;margin:2px 0 4px}.cp p{margin:0;color:var(--mute);max-width:64ch;font-size:16px}
+.cp.done h3{text-decoration:line-through;text-decoration-color:var(--c);text-decoration-thickness:2px}
+.chk{border-radius:50px;border:2px solid var(--tx);background:transparent;color:var(--tx);font-weight:600;font-size:15px;padding:8px 14px;min-height:44px;white-space:nowrap}
+.cp.done .chk{background:var(--c);border-color:var(--c);color:#fff}
+@media(max-width:560px){.cp{grid-template-columns:44px minmax(0,1fr)}.node{width:44px;height:44px}.cp::before{left:19px}.chk{grid-column:2;justify-self:start}}
+</style>
+<main class="band" id="res"><div class="wrap" id="resIn"></div></main>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.box h3{font-size:20px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.box h3 small{font-size:14px;font-weight:600;color:var(--blue)}
+.inv{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.inv button{width:100%;text-align:left;display:flex;gap:10px;align-items:flex-start;background:none;border:0;color:var(--tx);padding:6px 2px;min-height:40px;font-size:16px}
+.inv .bx{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--mute);margin-top:2px;display:grid;place-items:center;font-size:14px;color:#fff}
+.inv .on .bx{background:var(--blue);border-color:var(--blue)}
+.inv .on span:last-child{color:var(--mute);text-decoration:line-through}
+.plain{margin:0;padding-left:18px}.plain li{margin:4px 0}
+.trap{border-color:color-mix(in srgb,var(--just) 50%,transparent)}
+.trap h3{color:var(--just)}
+.time{font-size:34px;font-weight:300;color:var(--blue);white-space:nowrap}
+.ach{background:var(--gray)}
+.ach h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.ach>.wrap>p{color:var(--mute);margin:0 0 20px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.bd{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:16px;padding:14px;border:1px solid var(--line);opacity:.55;filter:grayscale(1);transition:opacity .3s,filter .3s}
+.bd.on{opacity:1;filter:none;border-color:var(--amber)}
+.bd svg{flex:none}
+.bd b{display:block;font-size:16px;line-height:1.2}.bd span{font-size:14px;color:var(--mute)}
+.cta{margin-top:22px;background:var(--ink);color:#F4F8F7;border-radius:20px;padding:24px clamp(18px,3vw,30px);display:grid;gap:12px}
+.cta h3{font-size:24px}.cta p{margin:0;color:#D6E4E5}
+.cta textarea{width:100%;min-height:140px;border-radius:12px;border:1px solid #3E6872;padding:12px;font:15px/1.5 "Source Sans 3",sans-serif;color:#F4F8F7;background:#1F434C;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ok{color:var(--amber);font-size:15px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);background:var(--ink);color:#F4F8F7;border:2px solid var(--amber);border-radius:50px;padding:10px 20px;font-weight:600;z-index:9;transition:transform .35s;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:calc(100vw - 32px);text-align:center}
+.toast.show{transform:translate(-50%,0)}
+</style>
+<section class="band ach" id="ach" style="display:none"><div class="wrap"><h2>Conquistas</h2><p>Medalhas ficam salvas neste navegador.</p><div class="badges" id="badges"></div></div></section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const ORG={pref:["Prefeitura","var(--pref)"],notas:["Cartório de Notas","var(--notas)"],ri:["Registro de Imóveis","var(--ri)"],just:["Justiça","var(--just)"],fisco:["Receita / Fazenda","var(--fisco)"],prof:["Profissional","var(--prof)"]};
+const S=(org,t,d)=>({org,t,d});
+const CASES=[
+{id:"gaveta",b:"Comprei, mas não tenho escritura",s:"Contrato de gaveta, recibo, compra antiga",
+ qs:[{id:"vend",q:"Você consegue encontrar quem vendeu e ele aceita assinar?",o:[["sim","Sim, ele assina"],["nao","Não encontro ou ele não assina"],["morto","O vendedor já faleceu"]]},
+     {id:"mat",q:"O imóvel tem matrícula no Cartório de Registro de Imóveis?",h:"A matrícula é a 'certidão de nascimento' do imóvel. Ela pode ser pedida online pelo número ou endereço.",o:[["sim","Sim, tem matrícula"],["ns","Não sei"],["nao","Não tem (área irregular)"]]},
+     {id:"tempo",q:"Há quanto tempo você está no imóvel, sem ninguém contestar?",o:[["a","Menos de 5 anos"],["b","De 5 a 10 anos"],["c","Mais de 10 anos"]]}],
+ build(a){
+  let nome,res,et=[S("ri","Tire a matrícula atualizada","Confirme em nome de quem o imóvel está e se há penhora, hipoteca ou outra pendência.")];
+  if(a.mat==="nao"){nome="Usucapião ou regularização fundiária (REURB)";res="Sem matrícula não dá para fazer escritura. O caminho é a posse virar propriedade: por usucapião, se você tiver o tempo exigido, ou pela REURB, se o bairro inteiro for irregular.";
+   et=[S("pref","Pergunte se o bairro está em REURB","Se a prefeitura já regulariza a área, o título pode sair pelo programa, às vezes sem custo."),S("prof","Levantamento e planta do imóvel","Topógrafo, engenheiro ou arquiteto faz planta e memorial descritivo com ART ou RRT."),S("notas","Ata notarial da posse","O tabelião registra há quanto tempo você está lá e como comprova isso."),S("ri","Pedido de usucapião extrajudicial","Feito por advogado no Registro de Imóveis; os vizinhos e a prefeitura são notificados."),S("ri","Abertura da matrícula em seu nome","Com ela o imóvel passa a ter dono no papel.")];}
+  else if(a.vend==="sim"){nome="Escritura de compra e venda";res="É o caminho mais simples: o vendedor assina a escritura, você paga o imposto de transmissão e registra.";
+   et.push(S("fisco","Pague o ITBI na prefeitura","Imposto de transmissão, em geral entre 2% e 3% do valor do imóvel; a guia sai no site da prefeitura."),S("notas","Assine a escritura","Pode ser em qualquer Cartório de Notas, presencial ou online pelo e-Notariado."),S("ri","Registre a escritura","Só depois do registro o imóvel é seu de fato."));}
+  else if(a.vend==="morto"){nome="Escritura com o espólio do vendedor";res="Quem assina agora são os herdeiros do vendedor, por meio do inventário dele. Se eles não colaborarem, a saída é adjudicação compulsória ou usucapião.";
+   et.push(S("prof","Localize os herdeiros e o inventário","Descubra se o inventário do vendedor foi aberto; o inventariante pode ser autorizado a assinar."),S("fisco","Pague o ITBI","Na prefeitura, antes da escritura."),S("notas","Escritura assinada pelo espólio","Com autorização do inventário."),S("ri","Registre a escritura",""));}
+  else if(a.tempo!=="a"){nome="Adjudicação compulsória ou usucapião";res="Se você pagou e tem o contrato, dá para pedir que o cartório transfira mesmo sem a assinatura do vendedor (adjudicação compulsória extrajudicial). Com tempo de posse suficiente, a usucapião também é uma opção.";
+   et.push(S("notas","Ata notarial","Registra o contrato, os comprovantes de pagamento e a posse."),S("ri","Pedido de adjudicação compulsória","Feito por advogado; o vendedor é notificado para se manifestar."),S("fisco","Pague o ITBI",""),S("ri","Registro em seu nome",""));}
+  else{nome="Adjudicação compulsória";res="Com menos de 5 anos de posse, a usucapião costuma não servir. O caminho é provar a compra e pedir a transferência sem a assinatura do vendedor.";
+   et.push(S("prof","Reúna as provas da compra","Contrato, recibos, transferências bancárias, contas no seu nome."),S("ri","Adjudicação compulsória extrajudicial","Pelo advogado no Registro de Imóveis; se houver disputa, vai para a Justiça."),S("fisco","Pague o ITBI",""),S("ri","Registro em seu nome",""));}
+  return{nome,res,et,
+   docs:["RG, CPF e certidão de casamento de comprador e vendedor","Contrato de compra, recibos e comprovantes de pagamento","Matrícula atualizada (até 30 dias)","Carnê do IPTU e certidão negativa de débitos municipais","Contas de água e luz antigas no seu nome (provam a posse)"],
+   custo:["ITBI da prefeitura (em geral 2% a 3% do valor)","Emolumentos de cartório pela tabela do estado","Honorários de advogado, quando for adjudicação ou usucapião","Planta e memorial técnico, quando faltar matrícula"],
+   prazo:a.vend==="sim"?"1 a 3 meses":"6 a 18 meses",
+   al:["Não pague o vendedor de novo sem orientação: guarde tudo o que já foi pago.","Se a casa construída não está na matrícula, ela também precisa ser averbada antes de vender ou financiar.",a.mat==="ns"?"Tire a matrícula primeiro: a resposta muda todo o caminho.":"Golpe comum: alguém cobra para 'resolver no cartório' sem procuração. Cartório não vende atalhos."]};}},
+
+{id:"falecido",b:"O imóvel está no nome de quem faleceu",s:"Pai, mãe, avô, cônjuge",
+ qs:[{id:"acordo",q:"Todos os herdeiros estão de acordo sobre a divisão?",o:[["sim","Sim, todos de acordo"],["nao","Não, há desacordo"]]},
+     {id:"menor",q:"Há testamento, ou algum herdeiro menor de idade ou incapaz?",o:[["nao","Nenhum dos dois"],["sim","Sim, há testamento ou herdeiro menor/incapaz"]]},
+     {id:"t",q:"Quanto tempo faz desde o falecimento?",o:[["a","Menos de 60 dias"],["b","Mais de 60 dias"]]}],
+ build(a){
+  const cart=a.acordo==="sim";
+  const nome=cart?(a.menor==="sim"?"Inventário em cartório (com condições) ou judicial":"Inventário em cartório"):"Inventário judicial";
+  const res=cart?"Com todos de acordo, o inventário pode ser feito por escritura no Cartório de Notas, com advogado, em semanas. Ele termina com a partilha registrada na matrícula.":"Com desacordo, o inventário vai para a Justiça. Um acordo no meio do caminho pode encurtar muito o processo.";
+  const et=[S("prof","Contrate advogado","Ele é obrigatório no inventário, mesmo no feito em cartório; um só advogado pode atender todos os herdeiros."),S("ri","Junte as matrículas e certidões","Matrícula de cada imóvel e certidões negativas em nome de quem faleceu."),S("fisco","Declare e pague o ITCMD","Imposto estadual da herança; em SP a alíquota é 4% e a declaração é feita no site da Fazenda.")];
+  et.push(cart?S("notas","Assine a escritura de inventário e partilha",a.menor==="sim"?"Com testamento ou herdeiro menor, o cartório pode exigir autorização judicial ou manifestação do Ministério Público; confirme antes.":"Todos assinam, inclusive cônjuges dos herdeiros."):S("just","Processo de inventário","O juiz nomeia um inventariante, avalia os bens e homologa a partilha."));
+  et.push(S("ri","Registre a partilha na matrícula","Só aqui o imóvel passa para o nome dos herdeiros."));
+  return{nome,res,et,
+   docs:["Certidão de óbito","RG, CPF e certidão de casamento de cada herdeiro","Matrícula atualizada de cada imóvel","Valor venal (IPTU) e certidões negativas municipais","Certidão de inexistência de testamento (CENSEC)"],
+   custo:["ITCMD de 4% sobre o valor dos bens (SP)","Emolumentos da escritura ou custas judiciais","Honorários do advogado","Registro da partilha no Registro de Imóveis"],
+   prazo:cart?"1 a 3 meses":"1 a 5 anos",
+   al:[a.t==="b"?"Em SP, o inventário aberto depois de 60 dias do óbito tem multa de 10% sobre o ITCMD, e de 20% depois de 180 dias. Comece logo.":"Abra o inventário em até 60 dias para evitar a multa do ITCMD em SP.","Se o falecido tinha só contrato de gaveta, resolva também a compra dentro do inventário.","Vender 'a parte' de um herdeiro antes da partilha é arriscado para quem compra."]};}},
+
+{id:"construcao",b:"Construí ou ampliei sem aprovação",s:"A casa é maior do que está no papel",
+ qs:[{id:"nome",q:"O terreno está no seu nome na matrícula?",o:[["sim","Sim"],["nao","Não (gaveta, herança...)"]]},
+     {id:"regras",q:"A construção respeita recuos e o limite de área do lote?",h:"Recuo é a distância mínima da construção até a frente e as divisas.",o:[["sim","Acho que sim"],["ns","Não sei"],["nao","Não, avança no recuo ou passa do limite"]]},
+     {id:"multa",q:"Você já recebeu multa ou notificação da prefeitura?",o:[["nao","Não"],["sim","Sim"]]}],
+ build(a){
+  const et=[];
+  if(a.nome==="nao")et.push(S("ri","Resolva primeiro quem é o dono","A prefeitura costuma exigir que o requerente seja o proprietário ou tenha autorização dele."));
+  et.push(S("prof","Levantamento do que foi construído","Arquiteto ou engenheiro mede a casa e confere com as regras do zoneamento."),S("prof","Projeto de regularização","Com responsável técnico (ART ou RRT) e o quadro de áreas."),S("pref","Protocole e acompanhe a análise","Pode haver 'comunique-se' pedindo correções; responda dentro do prazo."),S("pref","Alvará de regularização e habite-se","É o documento que diz que a construção está de acordo."),S("fisco","CND da obra na Receita Federal","Declaração da obra no SERO para quitar ou zerar o INSS da construção."),S("ri","Averbe a construção na matrícula","Sem isso o banco não financia e o comprador não registra."));
+  return{nome:a.regras==="nao"?"Regularização com adequação ou lei de anistia":"Regularização de construção",
+   res:a.regras==="nao"?"Construção fora das regras nem sempre é aprovada como está. Vale verificar se a cidade tem lei de anistia ou regularização onerosa; senão, é preciso adequar a obra.":"Se a construção cabe nas regras, o caminho é técnico: projeto de regularização, aprovação na prefeitura, habite-se e averbação na matrícula.",
+   et,docs:["Matrícula atualizada","Carnê do IPTU","Projeto e memorial assinados, com ART ou RRT","Documentos do proprietário","Fotos e levantamento da construção"],
+   custo:["Projeto e responsável técnico","Taxas de análise e de habite-se da prefeitura","INSS da obra, que pode ser reduzido na declaração do SERO","Averbação no Registro de Imóveis"],
+   prazo:"3 a 12 meses",
+   al:[a.multa==="sim"?"Com notificação em aberto, protocolar o pedido de regularização dentro do prazo costuma suspender ou reduzir a penalidade; confira o auto.":"Regularizar antes de uma fiscalização costuma sair mais barato do que depois da multa.","Depois do habite-se, a prefeitura atualiza a área construída e o IPTU tende a subir.",a.regras==="nao"?"Construção sobre área pública, APP ou faixa de servidão em geral não pode ser regularizada.":"Guarde notas e datas da obra: ajudam a provar quando ela foi feita."]};}},
+
+{id:"multa",b:"Recebi multa ou notificação da prefeitura",s:"Obra, embargo, auto de infração",
+ qs:[{id:"tipo",q:"O que diz o documento?",o:[["obra","Obra sem alvará ou irregular"],["emb","Embargo: mandaram parar a obra"],["outro","Outro (calçada, terreno, uso do imóvel)"]]},
+     {id:"prazo",q:"O prazo para se manifestar ainda está aberto?",h:"O prazo vem escrito no auto ou na notificação.",o:[["sim","Sim"],["ns","Não sei"],["nao","Já venceu"]]}],
+ build(a){
+  const et=[S("prof","Leia o auto com atenção","Anote o número, o artigo da lei citado, o valor e o prazo."),
+   a.prazo==="nao"?S("pref","Peça a situação do processo","Com o prazo vencido, ainda é possível regularizar e pedir parcelamento ou revisão."):S("pref","Apresente defesa ou pedido de prazo","Por escrito, no protocolo indicado, com documentos e fotos."),
+   S("pref",a.tipo==="outro"?"Corrija o problema apontado":"Inicie a regularização","Mostrar que o problema está sendo resolvido costuma pesar na decisão."),
+   S("pref","Acompanhe o julgamento","Se a defesa for negada, em geral cabe recurso a uma segunda instância administrativa.")];
+  return{nome:a.tipo==="emb"?"Embargo de obra":"Defesa de auto de infração",
+   res:"Multa não é o fim da linha. O caminho é responder no prazo e, ao mesmo tempo, regularizar o que motivou a autuação.",
+   et,docs:["Cópia do auto de infração ou da notificação","Documentos do imóvel e do proprietário","Fotos atuais","Protocolo de regularização, se já houver"],
+   custo:["Valor da multa (pode ser parcelado)","Projeto de regularização, se for o caso","Taxas da prefeitura"],
+   prazo:"1 a 6 meses",
+   al:[a.tipo==="emb"?"Obra embargada deve parar: continuar gera multa diária e pode virar crime de desobediência.":"Multa não paga vai para dívida ativa e pode ser protestada.",a.prazo==="ns"?"Descubra o prazo hoje: perder o prazo de defesa tira uma chance de reduzir a multa.":"Guarde o protocolo de tudo o que entregar.","Pagar a multa não regulariza a obra."]};}},
+
+{id:"construir",b:"Quero construir ou reformar",s:"E não sei por onde começar",
+ qs:[{id:"obra",q:"Que tipo de obra?",o:[["casa","Casa nova"],["amp","Ampliação (aumenta a área)"],["ref","Reforma sem aumentar a área"],["com","Comércio ou indústria"]]},
+     {id:"nome",q:"O terreno está no seu nome na matrícula?",o:[["sim","Sim"],["nao","Não"]]}],
+ build(a){
+  const leve=a.obra==="ref";
+  const et=[];if(a.nome==="nao")et.push(S("ri","Acerte a titularidade","Sem estar no seu nome, o alvará costuma exigir autorização do proprietário."));
+  et.push(S("pref","Consulte o que pode ser construído","Zoneamento, recuos, taxa de ocupação e área permeável do lote."));
+  if(leve)et.push(S("pref","Verifique se a reforma precisa de alvará","Muitas cidades dispensam ou simplificam quando não há aumento de área nem mudança de estrutura."));
+  else et.push(S("prof","Projeto com responsável técnico","Arquiteto ou engenheiro, com ART ou RRT."),S("pref","Alvará de construção","Protocolo, análise e aprovação."),S("prof","Execute a obra conforme aprovado","Com placa da obra e alvará no local."),S("pref","Habite-se","Vistoria final da prefeitura."),S("fisco","CND da obra","Declaração no SERO da Receita Federal."),S("ri","Averbe a construção",""));
+  return{nome:leve?"Reforma":"Alvará de construção e habite-se",res:"Começar pelo que a lei permite evita o problema mais caro: construir e depois ter que regularizar.",et,
+   docs:["Matrícula atualizada","Carnê do IPTU","Projeto assinado com ART ou RRT","Documentos do proprietário"],
+   custo:["Projeto e responsável técnico","Taxas de alvará e habite-se","INSS da obra (declarado no SERO)","Averbação no Registro de Imóveis"],
+   prazo:leve?"Dias a 1 mês":"2 a 6 meses até o alvará",
+   al:[a.obra==="com"?"Comércio e indústria precisam também de certidão de uso do solo e, conforme a atividade, bombeiros e CETESB.":"Peça o alvará antes de começar: a obra sem alvará pode ser embargada.","Projeto aprovado não pode ser mudado na obra sem nova aprovação.","Desconfie de quem promete alvará em dias."]};}},
+
+{id:"lote",b:"Quero dividir ou juntar terrenos",s:"Desdobro, unificação",
+ qs:[{id:"op",q:"O que você quer fazer?",o:[["div","Dividir um terreno em dois ou mais"],["jun","Juntar terrenos vizinhos"]]},
+     {id:"min",q:"Cada lote resultante terá a área e a frente mínimas da lei?",h:"A lei de zoneamento define, por exemplo, 125 ou 250 m² e 5 ou 10 m de frente, conforme a zona.",o:[["sim","Sim"],["ns","Não sei"],["nao","Não"]]}],
+ build(a){
+  const div=a.op==="div";
+  return{nome:div?"Desdobro (subdivisão) de lote":"Unificação (anexação) de lotes",
+   res:div?"Dividir um lote exige que cada parte atenda às medidas mínimas da lei. Aprovado na prefeitura, cada parte ganha matrícula própria.":"Juntar lotes é em geral mais simples. Todos precisam estar no nome do mesmo proprietário.",
+   et:[S("pref","Consulte as medidas mínimas da zona","Área mínima, frente mínima e restrições do loteamento."),S("prof","Levantamento topográfico","Medidas reais e confrontações."),S("prof","Projeto e memorial descritivo","Com ART ou RRT."),S("pref","Aprovação na prefeitura","Sai a certidão de medidas e confrontações."),S("ri",div?"Abertura das novas matrículas":"Unificação das matrículas","Com o projeto aprovado e a certidão."),S("pref","Atualize o cadastro do IPTU","")],
+   docs:["Matrículas atualizadas","Carnês do IPTU","Levantamento planialtimétrico","Projeto e memorial com ART ou RRT"],
+   custo:["Topografia e projeto","Taxa de análise da prefeitura","Registro das matrículas"],
+   prazo:"2 a 6 meses",
+   al:[a.min==="nao"?"Lote abaixo do mínimo em geral não é aprovado; veja se a construção existente permite alguma exceção prevista na lei.":"Restrições do loteamento (contrato padrão) podem proibir dividir mesmo que a lei municipal permita.",div?"Construção existente precisa caber nas regras de cada lote novo.":"Lotes com donos diferentes precisam primeiro ficar no mesmo nome.","Confira se não há dívida de IPTU: costuma travar a aprovação."]};}},
+
+{id:"vender",b:"Quero vender ou financiar",s:"E pediram documentos que eu não tenho",
+ qs:[{id:"av",q:"A casa construída aparece na matrícula?",h:"Procure na matrícula a palavra 'averbação' de construção ou de área construída.",o:[["sim","Sim"],["nao","Não, só aparece o terreno"],["ns","Não sei"]]},
+     {id:"nome",q:"O imóvel está no nome de quem vai vender?",o:[["sim","Sim"],["nao","Não"]]}],
+ build(a){
+  const et=[S("ri","Matrícula atualizada","Válida por 30 dias; mostra dono, construção e pendências.")];
+  if(a.nome==="nao")et.push(S("notas","Passe o imóvel para o nome do vendedor","Escritura antiga, inventário ou adjudicação, conforme o caso."));
+  if(a.av!=="sim")et.push(S("pref","Regularize e obtenha o habite-se","Sem isso o banco avalia só o terreno."),S("ri","Averbe a construção",""));
+  et.push(S("pref","Certidão negativa de IPTU",""),S("fisco","Comprador paga o ITBI",""),S("notas","Escritura ou contrato do banco","O contrato do financiamento já vale como escritura."),S("ri","Registro em nome do comprador",""));
+  return{nome:"Documentação para venda ou financiamento",res:"O comprador e o banco olham principalmente a matrícula. O imóvel precisa estar no nome do vendedor, com a construção averbada e sem pendências.",et,
+   docs:["Matrícula atualizada e certidão de ônus","Certidões pessoais do vendedor (protestos, ações, débitos trabalhistas)","Habite-se e averbação da construção","Certidão negativa de IPTU","Documentos pessoais e estado civil"],
+   custo:["Regularização, se a construção não estiver averbada","ITBI (pago pelo comprador)","Escritura e registro"],
+   prazo:a.av==="sim"&&a.nome==="sim"?"2 a 6 semanas":"3 a 12 meses",
+   al:["Financiamento com construção não averbada costuma ser recusado.","Vendedor casado precisa da assinatura do cônjuge.","Não aceite sinal alto antes de a documentação estar conferida."]};}},
+
+{id:"iptu",b:"O IPTU está errado",s:"Nome, área ou endereço diferentes",
+ qs:[{id:"err",q:"O que está diferente?",o:[["nome","Nome do proprietário"],["area","Área construída"],["end","Endereço ou numeração"]]}],
+ build(a){
+  const m={nome:["Atualização do titular no cadastro","Leve a escritura ou a matrícula já registrada no novo nome."],area:["Revisão da área construída","Se a área real for maior, a prefeitura pode cobrar a diferença; se for menor, cabe pedido de revisão com levantamento."],end:["Correção de numeração","Pedido de certidão de numeração oficial ao setor de cadastro."]}[a.err];
+  return{nome:m[0],res:"O IPTU é cadastro, não propriedade: corrigir o carnê não muda a matrícula, e vice-versa.",
+   et:[S("ri","Matrícula atualizada","É a prova do que vale."),S("pref","Requerimento de atualização cadastral",m[1]),S("pref","Acompanhe a resposta","A mudança costuma valer para o exercício seguinte.")],
+   docs:["Carnê do IPTU","Matrícula ou escritura","Documentos do proprietário",a.err==="area"?"Planta ou levantamento da área":"Comprovante de endereço"],
+   custo:["Em geral sem custo, ou taxa de expediente"],prazo:"1 a 3 meses",
+   al:[a.err==="area"?"Área maior que a aprovada indica construção irregular: regularize junto.":"O nome no IPTU não prova que você é dono.","Guarde o protocolo.","Débitos antigos seguem com o imóvel, não com a pessoa."]};}}
+];
+const LV=[[0,"Curioso"],[100,"Investigador"],[250,"Conhecedor da matrícula"],[450,"Mestre do protocolo"],[700,"Lenda do cartório"]];
+const BADGES=[
+ {id:"first",n:"Primeiro diagnóstico",d:"Concluiu um diagnóstico",c:"#2A9D8F",p:"M10 22l7 7 15-15"},
+ {id:"docs",n:"Colecionador",d:"Separou todos os documentos",c:"#3FA68B",p:"M11 10h18v22H11zM15 16h10M15 21h10M15 26h6"},
+ {id:"half",n:"Meio caminho",d:"Concluiu metade das etapas",c:"#C99A22",p:"M20 8v24M8 20h24"},
+ {id:"final",n:"Imóvel em dia",d:"Concluiu todas as etapas",c:"#F4B183",p:"M20 7l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z"},
+ {id:"multi",n:"Explorador",d:"Fez três diagnósticos diferentes",c:"#9A88C9",p:"M8 20a12 12 0 1 0 24 0a12 12 0 1 0-24 0M20 8v6M20 26v6M8 20h6M26 20h6"}];
+const KEY="missao-imovel-v1";
+let st={xp:0,badges:[],cases:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==="object")st=Object.assign(st,s)}catch(_){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const W=$("wiz"),R=$("res"),RI=$("resIn");
+let cur=null,step=0,ans={},r=null,key="";
+
+const bSvg=(b,s=40)=>`<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="${b.c}"/><path d="${b.p}" fill="none" stroke="#17363F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)}
+function hud(){
+ let i=LV.length-1;while(st.xp<LV[i][0])i--;
+ const lo=LV[i][0],hi=LV[i+1]?LV[i+1][0]:lo+300,pct=Math.min(1,(st.xp-lo)/(hi-lo));
+ $("lvlN").textContent=i+1;$("lvlName").textContent=LV[i][1];
+ $("lvlNext").textContent=LV[i+1]?`${st.xp-lo} / ${hi-lo} XP para ${LV[i+1][1]}`:"Nível máximo";
+ $("ringArc").setAttribute("stroke-dashoffset",(144.5*(1-pct)).toFixed(1));
+ $("xpFill").style.width=(pct*100)+"%";$("xpTxt").textContent=st.xp+" XP";
+ $("hudMedals").innerHTML=BADGES.map(b=>`<span class="${st.badges.includes(b.id)?"on":""}" title="${b.n}">${st.badges.includes(b.id)?bSvg(b,22):""}</span>`).join("");
+ $("badges").innerHTML=BADGES.map(b=>`<div class="bd ${st.badges.includes(b.id)?"on":""}">${bSvg(b)}<div><b>${b.n}</b><span>${b.d}</span></div></div>`).join("");}
+function gain(n,msg){const before=lvlIdx();st.xp=Math.max(0,st.xp+n);save();hud();if(n>0){const a=lvlIdx();toast(a>before?`Subiu para o nível ${a+1}: ${LV[a][1]}!`:`+${n} XP · ${msg}`)}}
+function lvlIdx(){let i=LV.length-1;while(st.xp<LV[i][0])i--;return i}
+function award(id){if(st.badges.includes(id))return;st.badges.push(id);save();hud();const b=BADGES.find(x=>x.id===id);setTimeout(()=>toast(`Medalha conquistada: ${b.n}`),700)}
+
+function home(){cur=null;step=0;ans={};R.style.display="none";
+ W.innerHTML=`<div class="phase"><span>Fase 1 · Escolha o desafio</span></div><p class="q">O que está acontecendo com o seu imóvel?</p><p class="hint">Escolha o mais parecido. Cada resposta vale XP.</p><div class="opts">${CASES.map((c,i)=>{const p=st.cases[c.id];return`<button class="opt" data-c="${i}">${p?`<em>${p.pct}%</em>`:""}<b>${c.b}</b><span>${c.s}</span></button>`}).join("")}</div>`;}
+function dots(n,t){return`<div class="dots" aria-hidden="true">${Array.from({length:t},(_,i)=>`<i class="${i<n?"on":i===n?"now":""}"></i>`).join("")}</div>`}
+function ask(){const q=cur.qs[step],t=cur.qs.length;
+ W.innerHTML=`<div class="phase"><span>Fase 2 · Pergunta ${step+1} de ${t} · +25 XP</span>${dots(step,t)}</div><p class="q">${q.q}</p><p class="hint">${q.h||cur.b}</p><div class="opts">${q.o.map(o=>`<button class="opt" data-a="${o[0]}"><b>${o[1]}</b></button>`).join("")}</div><div class="nav"><button class="link" data-back>← Voltar</button><button class="link" data-home>Trocar de desafio</button></div>`;}
+
+function progress(){const p=st.cases[cur.id]||{};const s=p.steps||[],d=p.docs||[];return{s,d}}
+function result(){
+ r=cur.build(ans);key=cur.id+":"+cur.qs.map(q=>ans[q.id]).join("-");
+ let p=st.cases[cur.id];if(!p||p.key!==key){p={key,steps:[],docs:[],pct:0};st.cases[cur.id]=p;save()}
+ const nStars=Math.min(5,Math.max(1,r.et.length-2+(r.et.some(e=>e.org==="just")?1:0)));
+ W.innerHTML=`<div class="phase"><span>Fase 3 · Missão liberada</span>${dots(cur.qs.length,cur.qs.length)}</div><p class="q">Diagnóstico pronto: ${esc(r.nome)}</p><p class="hint">Sua trilha está logo abaixo. Marque cada etapa concluída para ganhar XP.</p><div class="nav"><button class="link" data-back>← Mudar resposta</button><button class="link" data-home>Outro desafio</button></div>`;
+ const resumo=`Diagnóstico: ${r.nome}\nSituação: ${cur.b}\n`+cur.qs.map(q=>`- ${q.q} ${q.o.find(o=>o[0]===ans[q.id])[1]}`).join("\n")+`\n\nCaminho:\n`+r.et.map((e,i)=>`${i+1}. [${ORG[e.org][0]}] ${e.t}`).join("\n");
+ RI.innerHTML=`<div class="mhead"><div><div class="kick">Sua missão</div><h2>${esc(r.nome)}</h2><p>${esc(r.res)}</p></div>
+  <div class="stats"><div class="stat"><div class="diff" aria-label="Dificuldade ${nStars} de 5">${"★".repeat(nStars)}<span style="opacity:.25">${"★".repeat(5-nStars)}</span></div><span>Dificuldade</span></div><div class="stat"><b id="pct">0%</b><span>Missão concluída</span></div></div></div>
+ <div class="track" aria-hidden="true"><i id="trk"></i></div>
+ <ol class="quest">${r.et.map((e,i)=>`<li class="cp ${i===r.et.length-1?"boss":""}" style="--c:${ORG[e.org][1]}" data-i="${i}"><div class="node">${i+1}</div><div><div class="org">${ORG[e.org][0]}${i===r.et.length-1?" · etapa final":""}</div><h3>${esc(e.t)}</h3>${e.d?`<p>${esc(e.d)}</p>`:""}</div><button class="chk" data-s="${i}">Concluir · +50</button></li>`).join("")}</ol>
+ <div class="grid" style="margin-top:14px">
+  <div class="box"><h3>Inventário de documentos <small id="dc"></small></h3><ul class="inv">${r.docs.map((d,i)=>`<li><button data-d="${i}"><span class="bx">✓</span><span>${esc(d)}</span></button></li>`).join("")}</ul></div>
+  <div class="box"><h3>O que entra no custo</h3><ul class="plain">${r.custo.map(d=>`<li>${esc(d)}</li>`).join("")}</ul><h3 style="margin-top:16px">Prazo típico</h3><div class="time">${esc(r.prazo)}</div></div>
+  <div class="box trap"><h3>Atenção nesta fase</h3><ul class="plain">${r.al.map(d=>`<li>${esc(d)}</li>`).join("")}</ul></div>
+ </div>
+ <div class="cta"><h3>Chame reforço para a missão</h3><p>Copie o resumo e envie a um profissional (arquiteto, engenheiro, despachante ou advogado). Ele entende o caso sem perguntar tudo de novo.</p>
+  <textarea id="sum" readonly aria-label="Resumo do diagnóstico">${esc(resumo)}</textarea>
+  <div class="row"><button class="pill fill" data-copy>Copiar resumo</button><button class="pill" data-home>Novo desafio</button><span class="ok" id="ok" role="status"></span></div></div>`;
+ R.style.display="block";$("ach").style.display="block";paint();
+ const seen=new Set(Object.keys(st.cases));if(seen.size>=3)award("multi");
+ gain(40,"diagnóstico concluído");award("first");
+ R.scrollIntoView({behavior:"smooth",block:"start"});}
+
+function paint(){const{s,d}=progress();
+ document.querySelectorAll(".cp").forEach(li=>{const on=s.includes(+li.dataset.i);li.classList.toggle("done",on);li.querySelector(".chk").textContent=on?"Concluída ✓":"Concluir · +50"});
+ document.querySelectorAll("[data-d]").forEach(b=>b.parentElement.classList.toggle("on",d.includes(+b.dataset.d)));
+ const pct=Math.round(100*(s.length+d.length*.5)/(r.et.length+r.docs.length*.5));
+ st.cases[cur.id].pct=pct;save();
+ $("pct").textContent=pct+"%";$("trk").style.width=pct+"%";$("dc").textContent=`${d.length} de ${r.docs.length}`;}
+function toggle(list,i,xp,msg){const p=st.cases[cur.id],a=p[list],k=a.indexOf(i);if(k<0){a.push(i);gain(xp,msg)}else{a.splice(k,1);gain(-xp)}save();paint();
+ if(p.docs.length===r.docs.length)award("docs");if(p.steps.length>=Math.ceil(r.et.length/2))award("half");if(p.steps.length===r.et.length)award("final");}
+
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.c!==undefined){cur=CASES[+b.dataset.c];step=0;ans={};ask();}
+ else if(b.dataset.a!==undefined){ans[cur.qs[step].id]=b.dataset.a;gain(25,"resposta registrada");step++;step<cur.qs.length?ask():result();}
+ else if(b.dataset.s!==undefined)toggle("steps",+b.dataset.s,50,"etapa concluída");
+ else if(b.dataset.d!==undefined)toggle("docs",+b.dataset.d,10,"documento separado");
+ else if(b.hasAttribute("data-back")){R.style.display="none";if(step>=cur.qs.length)step=cur.qs.length-1;else step--;step<0?home():ask();W.scrollIntoView({block:"start"});}
+ else if(b.hasAttribute("data-home")){home();W.scrollIntoView({block:"start"});}
+ else if(b.hasAttribute("data-copy")){const ta=$("sum"),ok=$("ok");try{await navigator.clipboard.writeText(ta.value);ok.textContent="Resumo copiado."}catch(_){ta.select();ok.textContent="Selecionado: use Ctrl+C."}}
+});
+hud();home();if(st.badges.length)$("ach").style.display="block";
+}
+</script>
+</body>
+</html>
