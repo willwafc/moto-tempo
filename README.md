@@ -13,3 +13,7 @@ Fontes públicas e gratuitas, consultadas direto do navegador:
 - Avisos INMET cruzados com o polígono de cada aviso
 
 Sem servidor, sem chave de API. Publicado com GitHub Pages.
+
+## Subpágina: Missão Imóvel em Dia
+
+Em `/imovel/`: diagnóstico gratuito e gamificado para problemas de documentação e regularização de imóveis (contrato de gaveta, inventário, construção sem aprovação, multa da prefeitura etc.). Página estática, sem servidor; o progresso fica salvo no navegador.
